@@ -18,6 +18,23 @@ export default defineConfig(({ mode }) => {
       alias: {
         '@': path.resolve(__dirname, '.'),
       }
+    },
+    build: {
+      rollupOptions: {
+        external: [],
+        output: {
+          manualChunks: {
+            'react': ['react'],
+            'react-dom': ['react-dom'],
+            'google-genai': ['@google/genai'],
+            'openai': ['openai'],
+            'huggingface': ['@huggingface/inference'],
+            'xlsx': ['xlsx'],
+            'jspdf': ['jspdf', 'jspdf-autotable'],
+            'html2canvas': ['html2canvas']
+          }
+        }
+      }
     }
   };
 });
