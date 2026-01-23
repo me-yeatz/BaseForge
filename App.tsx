@@ -511,6 +511,7 @@ const App: React.FC = () => {
                         onChange={(e) => setEditValue(e.target.value)}
                         onBlur={saveEdit}
                         onKeyPress={(e) => e.key === 'Enter' && saveEdit()}
+                        onClick={(e) => e.stopPropagation()}
                         autoFocus
                         className="w-full px-2 py-1 border-2 border-[#FF5F1F] focus:outline-none font-bold"
                       />
@@ -518,6 +519,7 @@ const App: React.FC = () => {
                       <select
                         value={row[f.id] || ''}
                         onChange={(e) => updateCell(row.id, f.id, e.target.value)}
+                        onClick={(e) => e.stopPropagation()}
                         className={`px-3 py-1 text-[10px] font-black border-2 border-black cursor-pointer ${row[f.id] === 'DONE' ? 'bg-green-100' :
                           row[f.id] === 'IN_PROGRESS' ? 'bg-[#FF5F1F] text-white' :
                             row[f.id] === 'REVIEW' ? 'bg-blue-100' : 'bg-gray-100'
