@@ -9,6 +9,8 @@ import {
 import { SpecSection, ChatMessage, Table, Row, Field, ViewDefinition, DataSource, DbType } from './types';
 import { askAi, DEFAULT_AI_CONFIG, AiConfig } from './services/aiService';
 import { parseExcel, parseMarkdown, exportToPDF } from './utils/importExport';
+import { saveToLocalStorage, getFromLocalStorage, isLicenseAccepted } from './utils/localStorageUtils';
+import LicenseModal from './components/LicenseModal';
 
 // Initial Sample Data
 const INITIAL_FIELDS: Field[] = [
@@ -115,25 +117,29 @@ const App: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
-  // Load data from localStorage on mount
+  // State for showing license modal
+  const [showLicenseModal, setShowLicenseModal] = useState(false);
+
+  // Check license acceptance on mount
   useEffect(() => {
-    const saved = localStorage.getItem('baseforge_data');
-    if (saved) {
-      try {
-        const data = JSON.parse(saved);
-        setTables(data.tables || tables);
-        setActiveTableId(data.activeTableId || activeTableId);
-        if (data.aiConfig) setAiConfig(data.aiConfig);
-        if (data.dataSources) setDataSources(data.dataSources);
-      } catch (e) {
-        console.error('Failed to load data:', e);
-      }
+    const licenseAccepted = isLicenseAccepted();
+    if (!licenseAccepted) {
+      setShowLicenseModal(true);
     }
   }, []);
 
-  // Save data to localStorage whenever it changes
+  // Load data from localStorage on mount using new utility
   useEffect(() => {
-    localStorage.setItem('baseforge_data', JSON.stringify({ tables, activeTableId, aiConfig, dataSources }));
+    const savedData = getFromLocalStorage();
+    setTables(savedData.tables);
+    setActiveTableId(savedData.activeTableId);
+    setAiConfig(savedData.aiConfig);
+    setDataSources(savedData.dataSources);
+  }, []);
+
+  // Save data to localStorage whenever it changes using new utility
+  useEffect(() => {
+    saveToLocalStorage({ tables, activeTableId, aiConfig, dataSources });
   }, [tables, activeTableId, aiConfig, dataSources]);
 
   const scrollToBottom = () => {
@@ -1500,6 +1506,12 @@ const App: React.FC = () => {
           </button>
         </div>
       </Modal>
+
+      {/* License Modal */}
+      <LicenseModal
+        isOpen={showLicenseModal}
+        onClose={() => setShowLicenseModal(false)}
+      />
     </div>
   );
 };

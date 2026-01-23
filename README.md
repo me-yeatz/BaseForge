@@ -116,6 +116,13 @@ Connect to external databases:
 - **MongoDB**: NoSQL document database
 - **SQLite**: Lightweight file-based database
 
+### Data Persistence
+BaseForge uses localStorage for client-side data persistence:
+- All tables, fields, and records are saved locally in your browser
+- Data remains available between sessions
+- License acceptance is stored to prevent repeated prompts
+- Data can be cleared through the settings menu
+
 ## 🛠️ Tech Stack
 
 - **Frontend**: React 19 + TypeScript
@@ -155,6 +162,9 @@ Contributions are welcome! Here's how you can help:
 ## 📄 License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+### License Acceptance
+Starting with version 2.0, BaseForge requires users to accept the license agreement before using the application. The license agreement is displayed on first launch and can be accessed from the settings menu.
 
 ## 👤 Author
 
