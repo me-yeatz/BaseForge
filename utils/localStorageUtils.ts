@@ -1,4 +1,4 @@
-import { Table, DataSource } from './types';
+import { Table, DataSource } from '../types';
 import { DEFAULT_AI_CONFIG, AiConfig } from '../services/aiService';
 
 // Define the structure of stored data

@@ -676,107 +676,107 @@ const App: React.FC = () => {
           >
             {/* Container for Gantt bars with offset for the header */}
             <div style={{ marginTop: '32px' }}>
-            {activeTable.rows.map((r, i) => {
-              const startDate = new Date(r[startDateField.id]);
-              const endDate = new Date(r[endDateField.id]);
+              {activeTable.rows.map((r, i) => {
+                const startDate = new Date(r[startDateField.id]);
+                const endDate = new Date(r[endDateField.id]);
 
-              // Calculate position based on the overall date range
-              const startOffset = Math.ceil((startDate.getTime() - minDate.getTime()) / (1000 * 60 * 60 * 24));
-              const daysDiff = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+                // Calculate position based on the overall date range
+                const startOffset = Math.ceil((startDate.getTime() - minDate.getTime()) / (1000 * 60 * 60 * 24));
+                const daysDiff = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 
-              const left = startOffset * dayWidth;
-              const width = Math.max(daysDiff * dayWidth, dayWidth);
+                const left = startOffset * dayWidth;
+                const width = Math.max(daysDiff * dayWidth, dayWidth);
 
-              // Assign a color based on the row index to cycle through the color palette
-              const colorIndex = i % ganttColors.length;
-              const bgColor = ganttColors[colorIndex];
+                // Assign a color based on the row index to cycle through the color palette
+                const colorIndex = i % ganttColors.length;
+                const bgColor = ganttColors[colorIndex];
 
-              return (
-                <div key={r.id} className="h-12 border-b border-black/5 relative group">
-                  <div
-                    className="absolute top-2 h-8 border-2 border-black flex items-center px-2 text-[9px] font-black text-black overflow-hidden whitespace-nowrap cursor-pointer hover:z-10 hover:shadow-lg"
-                    style={{
-                      left: `${left}px`,
-                      width: `${width}px`,
-                      backgroundColor: bgColor
-                    }}
-                    title={`${r[activeTable.fields[0].id]}: ${r[startDateField.id]} to ${r[endDateField.id]}`}
-                    onClick={() => startEdit(r.id, activeTable.fields[0].id, r[activeTable.fields[0].id])}
-                  >
-                    <span className="truncate">{r[activeTable.fields[0].id]}</span>
+                return (
+                  <div key={r.id} className="h-12 border-b border-black/5 relative group">
+                    <div
+                      className="absolute top-2 h-8 border-2 border-black flex items-center px-2 text-[9px] font-black text-black overflow-hidden whitespace-nowrap cursor-pointer hover:z-10 hover:shadow-lg"
+                      style={{
+                        left: `${left}px`,
+                        width: `${width}px`,
+                        backgroundColor: bgColor
+                      }}
+                      title={`${r[activeTable.fields[0].id]}: ${r[startDateField.id]} to ${r[endDateField.id]}`}
+                      onClick={() => startEdit(r.id, activeTable.fields[0].id, r[activeTable.fields[0].id])}
+                    >
+                      <span className="truncate">{r[activeTable.fields[0].id]}</span>
+                    </div>
+                    {/* Start date marker */}
+                    <div
+                      className="absolute top-0 w-2 h-8 bg-black cursor-col-resize hover:bg-white"
+                      style={{ left: `${left}px` }}
+                      title={`Start: ${r[startDateField.id]} - Drag to adjust`}
+                      onMouseDown={(e) => {
+                        e.stopPropagation();
+                        // Implement drag to adjust start date
+                        const startX = e.clientX;
+                        const initialLeft = left;
+                        const initialStartDate = new Date(r[startDateField.id]);
+
+                        const handleMouseMove = (moveEvent: MouseEvent) => {
+                          const deltaX = moveEvent.clientX - startX;
+                          const daysDelta = Math.round(deltaX / dayWidth);
+                          const newStartDate = new Date(initialStartDate);
+                          newStartDate.setDate(initialStartDate.getDate() + daysDelta);
+
+                          // Prevent start date from going beyond end date
+                          const endDate = new Date(r[endDateField.id]);
+                          if (newStartDate <= endDate) {
+                            updateGanttDate(r.id, startDateField.id, newStartDate);
+                          }
+                        };
+
+                        const handleMouseUp = () => {
+                          document.removeEventListener('mousemove', handleMouseMove);
+                          document.removeEventListener('mouseup', handleMouseUp);
+                        };
+
+                        document.addEventListener('mousemove', handleMouseMove);
+                        document.addEventListener('mouseup', handleMouseUp);
+                      }}
+                    ></div>
+                    {/* End date marker */}
+                    <div
+                      className="absolute top-0 w-2 h-8 bg-black cursor-col-resize hover:bg-white"
+                      style={{ left: `${left + width - 8}px` }}
+                      title={`End: ${r[endDateField.id]} - Drag to adjust`}
+                      onMouseDown={(e) => {
+                        e.stopPropagation();
+                        // Implement drag to adjust end date
+                        const startX = e.clientX;
+                        const initialWidth = width;
+                        const initialEndDate = new Date(r[endDateField.id]);
+
+                        const handleMouseMove = (moveEvent: MouseEvent) => {
+                          const deltaX = moveEvent.clientX - startX;
+                          const daysDelta = Math.round(deltaX / dayWidth);
+                          const newEndDate = new Date(initialEndDate);
+                          newEndDate.setDate(initialEndDate.getDate() + daysDelta);
+
+                          // Prevent end date from going before start date
+                          const startDate = new Date(r[startDateField.id]);
+                          if (newEndDate >= startDate) {
+                            updateGanttDate(r.id, endDateField.id, newEndDate);
+                          }
+                        };
+
+                        const handleMouseUp = () => {
+                          document.removeEventListener('mousemove', handleMouseMove);
+                          document.removeEventListener('mouseup', handleMouseUp);
+                        };
+
+                        document.addEventListener('mousemove', handleMouseMove);
+                        document.addEventListener('mouseup', handleMouseUp);
+                      }}
+                    ></div>
                   </div>
-                  {/* Start date marker */}
-                  <div
-                    className="absolute top-0 w-2 h-8 bg-black cursor-col-resize hover:bg-white"
-                    style={{ left: `${left}px` }}
-                    title={`Start: ${r[startDateField.id]} - Drag to adjust`}
-                    onMouseDown={(e) => {
-                      e.stopPropagation();
-                      // Implement drag to adjust start date
-                      const startX = e.clientX;
-                      const initialLeft = left;
-                      const initialStartDate = new Date(r[startDateField.id]);
-
-                      const handleMouseMove = (moveEvent: MouseEvent) => {
-                        const deltaX = moveEvent.clientX - startX;
-                        const daysDelta = Math.round(deltaX / dayWidth);
-                        const newStartDate = new Date(initialStartDate);
-                        newStartDate.setDate(initialStartDate.getDate() + daysDelta);
-
-                        // Prevent start date from going beyond end date
-                        const endDate = new Date(r[endDateField.id]);
-                        if (newStartDate <= endDate) {
-                          updateGanttDate(r.id, startDateField.id, newStartDate);
-                        }
-                      };
-
-                      const handleMouseUp = () => {
-                        document.removeEventListener('mousemove', handleMouseMove);
-                        document.removeEventListener('mouseup', handleMouseUp);
-                      };
-
-                      document.addEventListener('mousemove', handleMouseMove);
-                      document.addEventListener('mouseup', handleMouseUp);
-                    }}
-                  ></div>
-                  {/* End date marker */}
-                  <div
-                    className="absolute top-0 w-2 h-8 bg-black cursor-col-resize hover:bg-white"
-                    style={{ left: `${left + width - 8}px` }}
-                    title={`End: ${r[endDateField.id]} - Drag to adjust`}
-                    onMouseDown={(e) => {
-                      e.stopPropagation();
-                      // Implement drag to adjust end date
-                      const startX = e.clientX;
-                      const initialWidth = width;
-                      const initialEndDate = new Date(r[endDateField.id]);
-
-                      const handleMouseMove = (moveEvent: MouseEvent) => {
-                        const deltaX = moveEvent.clientX - startX;
-                        const daysDelta = Math.round(deltaX / dayWidth);
-                        const newEndDate = new Date(initialEndDate);
-                        newEndDate.setDate(initialEndDate.getDate() + daysDelta);
-
-                        // Prevent end date from going before start date
-                        const startDate = new Date(r[startDateField.id]);
-                        if (newEndDate >= startDate) {
-                          updateGanttDate(r.id, endDateField.id, newEndDate);
-                        }
-                      };
-
-                      const handleMouseUp = () => {
-                        document.removeEventListener('mousemove', handleMouseMove);
-                        document.removeEventListener('mouseup', handleMouseUp);
-                      };
-
-                      document.addEventListener('mousemove', handleMouseMove);
-                      document.addEventListener('mouseup', handleMouseUp);
-                    }}
-                  ></div>
-                </div>
-              );
-            })}
-            {/* Close the container for Gantt bars */}
+                );
+              })}
+              {/* Close the container for Gantt bars */}
             </div>
 
             {/* Grid Background */}

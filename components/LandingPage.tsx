@@ -1,4 +1,5 @@
 import React from 'react';
+import { APP_ROUTE, navigate } from '../router';
 
 const LandingPage: React.FC = () => {
   return (
@@ -33,7 +34,8 @@ const LandingPage: React.FC = () => {
             
             <div className="flex flex-col sm:flex-row justify-center gap-6">
               <a 
-                href="/app" 
+                href={APP_ROUTE} 
+                onClick={(e) => { e.preventDefault(); navigate(APP_ROUTE); }}
                 className="px-12 py-5 bg-[#FF5F1F] text-black font-black uppercase border-4 border-black hover:bg-black hover:text-[#FF5F1F] transition-all shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none"
               >
                 Launch App
@@ -183,7 +185,8 @@ const LandingPage: React.FC = () => {
           </p>
           
           <a 
-            href="/app" 
+            href={APP_ROUTE} 
+            onClick={(e) => { e.preventDefault(); navigate(APP_ROUTE); }}
             className="inline-block px-16 py-6 bg-[#FF5F1F] text-black font-black uppercase border-4 border-white hover:bg-white hover:text-[#FF5F1F] transition-all shadow-[8px_8px_0px_0px_rgba(255,255,255,0.2)]"
           >
             Get Started Now
@@ -242,30 +245,6 @@ const LandingPage: React.FC = () => {
           </div>
         </div>
       </footer>
-
-      <style jsx>{`
-        .corner-bracket {
-          position: absolute;
-          width: 20px;
-          height: 20px;
-          border: 4px solid var(--safety-orange);
-        }
-
-        .bracket-tl { top: 0; left: 0; border-right: 0; border-bottom: 0; }
-        .bracket-tr { top: 0; right: 0; border-left: 0; border-bottom: 0; }
-        .bracket-bl { bottom: 0; left: 0; border-right: 0; border-top: 0; }
-        .bracket-br { bottom: 0; right: 0; border-left: 0; border-top: 0; }
-
-        .blueprint-grid {
-          background-color: #fff;
-          background-image:
-            radial-gradient(#000 0.5px, transparent 0.5px),
-            linear-gradient(to right, #f0f0f0 1px, transparent 1px),
-            linear-gradient(to bottom, #f0f0f0 1px, transparent 1px);
-          background-size: 128px 128px, 32px 32px, 32px 32px;
-          background-position: center center;
-        }
-      `}</style>
     </div>
   );
 };
