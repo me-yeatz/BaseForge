@@ -38,6 +38,42 @@ const VIEW_SECTIONS: SpecSection[] = [
   { id: 'ai_manager', title: 'AI_MANAGER', icon: 'fa-brain', category: 'SYSTEM' },
 ];
 
+// Isolated clock so its 1-second tick never re-renders the whole App
+// (re-rendering App recreates the inline view components and unmounts
+// open <select> dropdowns and focused inputs).
+const HudClock: React.FC = () => {
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <div className="fixed top-6 right-6 label-text opacity-40 select-none z-0 font-mono flex gap-4">
+      <span>{currentTime.toLocaleDateString()}</span>
+      <span>{currentTime.toLocaleTimeString()}</span>
+    </div>
+  );
+};
+
+const Modal: React.FC<{ isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }> = ({ isOpen, onClose, title, children }) => {
+  if (!isOpen) return null;
+  return (
+    <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center backdrop-blur-sm">
+      <div className="bg-white border-4 border-black p-8 shadow-[16px_16px_0px_0px_rgba(0,0,0,1)] max-w-md w-full animate-reveal">
+        <div className="flex justify-between items-center mb-6 border-b-2 border-black pb-2">
+          <h3 className="text-xl font-black uppercase italic">{title}</h3>
+          <button onClick={onClose} className="text-black hover:text-[#FF5F1F] transition-colors">
+            <i className="fas fa-times text-xl"></i>
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+};
+
 const SectionFrame: React.FC<{ children: React.ReactNode, title: string, subtitle: string }> = ({ children, title, subtitle }) => (
   <div className="relative pt-12 pb-8 px-4 sm:px-8 animate-reveal">
     <div className="flex flex-col items-center justify-center mb-12 relative">
@@ -68,15 +104,20 @@ const SectionFrame: React.FC<{ children: React.ReactNode, title: string, subtitl
   </div>
 );
 
+const DEFAULT_TABLES: Table[] = [{
+  id: 't1',
+  name: 'Project Roadmap',
+  fields: INITIAL_FIELDS,
+  rows: INITIAL_ROWS,
+}];
+
 const App: React.FC = () => {
+  // Load persisted data synchronously so the save effect cannot overwrite it
+  // with the initial sample data before the load effect applies.
+  const [savedData] = useState(() => getFromLocalStorage());
   const [activeView, setActiveView] = useState('table');
-  const [tables, setTables] = useState<Table[]>([{
-    id: 't1',
-    name: 'Project Roadmap',
-    fields: INITIAL_FIELDS,
-    rows: INITIAL_ROWS,
-  }]);
-  const [activeTableId, setActiveTableId] = useState('t1');
+  const [tables, setTables] = useState<Table[]>(savedData.tables.length ? savedData.tables : DEFAULT_TABLES);
+  const [activeTableId, setActiveTableId] = useState(savedData.activeTableId || 't1');
 
   const activeTable = tables.find(t => t.id === activeTableId) || tables[0];
 
@@ -93,10 +134,10 @@ const App: React.FC = () => {
 
   // AI Settings
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
-  const [aiConfig, setAiConfig] = useState<AiConfig>(DEFAULT_AI_CONFIG);
+  const [aiConfig, setAiConfig] = useState<AiConfig>(savedData.aiConfig || DEFAULT_AI_CONFIG);
 
   // Data Sources
-  const [dataSources, setDataSources] = useState<DataSource[]>([]);
+  const [dataSources, setDataSources] = useState<DataSource[]>(savedData.dataSources || []);
   const [isDataSourceModalOpen, setIsDataSourceModalOpen] = useState(false);
   const [newDataSource, setNewDataSource] = useState<Partial<DataSource>>({ name: '', type: 'POSTGRES', connectionString: '' });
 
@@ -109,13 +150,7 @@ const App: React.FC = () => {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const mongoCollectionRef = useRef<HTMLInputElement>(null);
   const [aiLogs, setAiLogs] = useState<string[]>([]);
-  const [currentTime, setCurrentTime] = useState(new Date());
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   // State for showing license modal
   const [showLicenseModal, setShowLicenseModal] = useState(false);
@@ -126,15 +161,6 @@ const App: React.FC = () => {
     if (!licenseAccepted) {
       setShowLicenseModal(true);
     }
-  }, []);
-
-  // Load data from localStorage on mount using new utility
-  useEffect(() => {
-    const savedData = getFromLocalStorage();
-    setTables(savedData.tables);
-    setActiveTableId(savedData.activeTableId);
-    setAiConfig(savedData.aiConfig);
-    setDataSources(savedData.dataSources);
   }, []);
 
   // Save data to localStorage whenever it changes using new utility
@@ -341,24 +367,6 @@ const App: React.FC = () => {
       console.error('Error syncing from MongoDB:', error);
       alert('Error syncing from MongoDB: ' + (error as Error).message);
     }
-  };
-
-  // Modal Component
-  const Modal = ({ isOpen, onClose, title, children }: { isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }) => {
-    if (!isOpen) return null;
-    return (
-      <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center backdrop-blur-sm">
-        <div className="bg-white border-4 border-black p-8 shadow-[16px_16px_0px_0px_rgba(0,0,0,1)] max-w-md w-full animate-reveal">
-          <div className="flex justify-between items-center mb-6 border-b-2 border-black pb-2">
-            <h3 className="text-xl font-black uppercase italic">{title}</h3>
-            <button onClick={onClose} className="text-black hover:text-[#FF5F1F] transition-colors">
-              <i className="fas fa-times text-xl"></i>
-            </button>
-          </div>
-          {children}
-        </div>
-      </div>
-    );
   };
 
   // CRUD Operations
@@ -1098,10 +1106,7 @@ const App: React.FC = () => {
     <div className="min-h-screen flex text-black overflow-hidden relative selection:bg-[#FF5F1F] selection:text-white">
       {/* HUD Overlay Elements */}
       <div className="fixed top-6 left-6 label-text opacity-30 select-none z-0">BASEFORGE v2.0 <span className="lowercase">by yeatz</span></div>
-      <div className="fixed top-6 right-6 label-text opacity-40 select-none z-0 font-mono flex gap-4">
-        <span>{currentTime.toLocaleDateString()}</span>
-        <span>{currentTime.toLocaleTimeString()}</span>
-      </div>
+      <HudClock />
       <div className="fixed bottom-6 left-6 label-text opacity-30 select-none z-0">RECORDS: {activeTable.rows.length}</div>
       <div className="fixed bottom-6 right-6 label-text opacity-30 select-none z-0">ACTIVE_TABLE</div>
 
